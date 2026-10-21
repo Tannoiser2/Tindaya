@@ -6,7 +6,8 @@ extends Control
 const D = preload("res://scripts/data/td_data.gd")
 const Board3D = preload("res://scripts/ui/board3d.gd")
 const NONE := Vector2i(-999, -999)
-const LW := 440.0
+const LW := 0.0
+const PW := 440.0
 const RX := 1500.0
 const RW := 420.0
 const TOP_H := 92.0
@@ -24,6 +25,7 @@ var pending: Dictionary = {}
 var board: Board3D
 var left_box: VBoxContainer
 var left_tabs: HBoxContainer
+var left_panel: Panel
 var right_box: VBoxContainer
 var top_lbl: Label
 var top_sub: Label
@@ -83,8 +85,12 @@ func _ready() -> void:
 	board.cell_clicked.connect(_on_cell_click)
 	board.cell_hovered.connect(_on_cell_hover)
 
+	board.viewer = viewer
+	board.online_seat = online.seat if online != null else -1
+	board.local_humans = humans
 	_build_top()
 	_build_left()
+	left_panel.visible = false
 	_build_right()
 	_build_bar()
 	_build_info()
@@ -110,6 +116,7 @@ func _ready() -> void:
 	refresh()
 	if online != null and online.catchup:
 		online_status("Riprendo la partita dal punto in cui era…")
+	(func(): board.view("tavolo")).call_deferred()
 	engine.run.call_deferred()
 
 
@@ -135,21 +142,32 @@ func _build_top() -> void:
 	t.position = Vector2(16, 4)
 	p.add_child(t)
 	top_lbl = UI.label("", 26, Color.WHITE, UI.font_head)
-	top_lbl.position = Vector2(220, 10)
+	top_lbl.position = Vector2(200, 10)
 	p.add_child(top_lbl)
 	top_sub = UI.label("", 19, UI.MUTED)
-	top_sub.position = Vector2(220, 50)
+	top_sub.position = Vector2(200, 50)
 	p.add_child(top_sub)
 	ira_box = HBoxContainer.new()
 	ira_box.add_theme_constant_override("separation", 18)
 	var bx := HBoxContainer.new()
-	bx.position = Vector2(RX - LW - 270, 22)
-	bx.add_theme_constant_override("separation", 6)
+	bx.position = Vector2(690, 24)
+	bx.add_theme_constant_override("separation", 4)
 	p.add_child(bx)
-	var b_view := UI.button("Vista", 80, 46, 19)
-	b_view.tooltip_text = "Rimetti a posto la visuale (trascina per ruotare, tasto destro per spostare, rotella per lo zoom)"
-	b_view.pressed.connect(func(): board.reset_view())
-	bx.add_child(b_view)
+	for v in [["Tavolo", "tavolo"], ["Mappa", "mappa"], ["Tindaya", "tindaya"], ["Terre selvagge", "selvagge"], ["La plancia", "plancia"]]:
+		var key: String = v[1]
+		var bv := UI.button(v[0], 0, 44, 17)
+		bv.tooltip_text = "Inquadra: %s (trascina per ruotare, tasto destro per spostare, rotella per lo zoom)" % v[0].to_lower()
+		bv.pressed.connect(func(): board.view(key))
+		bx.add_child(bv)
+	var b_2d := UI.button("Schede", 0, 44, 17)
+	b_2d.tooltip_text = "Mostra o nasconde la scheda riassuntiva della tribù (2D)"
+	b_2d.pressed.connect(func(): left_panel.visible = not left_panel.visible)
+	bx.add_child(b_2d)
+	var bx2 := HBoxContainer.new()
+	bx2.position = Vector2(RX - 220, 22)
+	bx2.add_theme_constant_override("separation", 6)
+	p.add_child(bx2)
+	bx = bx2
 	var b_rules := UI.button("Regole", 96, 46, 19)
 	b_rules.pressed.connect(_show_rules_popup)
 	bx.add_child(b_rules)
@@ -159,18 +177,19 @@ func _build_top() -> void:
 
 
 func _build_left() -> void:
-	var p := _panel(Vector2(0, 0), Vector2(LW, 1080), Color("#16130f"), Color("#5a4c3c"))
+	var p := _panel(Vector2(0, TOP_H), Vector2(PW, BAR_Y - TOP_H), Color("#16130ff0"), Color("#5a4c3c"))
+	left_panel = p
 	left_tabs = HBoxContainer.new()
 	left_tabs.position = Vector2(8, 8)
 	left_tabs.add_theme_constant_override("separation", 4)
 	p.add_child(left_tabs)
 	var sc := ScrollContainer.new()
 	sc.position = Vector2(8, 66)
-	sc.size = Vector2(LW - 16, 1080 - 74)
+	sc.size = Vector2(PW - 16, BAR_Y - TOP_H - 74)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p.add_child(sc)
 	left_box = VBoxContainer.new()
-	left_box.custom_minimum_size = Vector2(LW - 30, 0)
+	left_box.custom_minimum_size = Vector2(PW - 30, 0)
 	left_box.add_theme_constant_override("separation", 8)
 	sc.add_child(left_box)
 
@@ -229,7 +248,7 @@ func _build_bar() -> void:
 func _build_info() -> void:
 	info_panel = PanelContainer.new()
 	info_panel.add_theme_stylebox_override("panel", UI.panel_style(Color("#0d0c0bdd"), Color("#5a4c3c"), 1, 8))
-	info_panel.position = Vector2(LW + 10, TOP_H + 10)
+	info_panel.position = Vector2(RX - 360, TOP_H + 10)
 	info_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(info_panel)
 	info_lbl = RichTextLabel.new()
@@ -321,7 +340,7 @@ func _refresh_left() -> void:
 	for s in engine.n:
 		var b := Button.new()
 		b.text = engine.players[s]["name"]
-		b.custom_minimum_size = Vector2((LW - 30) / maxf(1, engine.n), 50)
+		b.custom_minimum_size = Vector2((PW - 30) / maxf(1, engine.n), 50)
 		b.add_theme_font_size_override("font_size", 19)
 		var col := _tab_color(s)
 		var on := s == viewer
@@ -330,6 +349,7 @@ func _refresh_left() -> void:
 		b.add_theme_color_override("font_color", Color.WHITE if on else col.lightened(0.3))
 		b.pressed.connect(func():
 			viewer = s
+			board.viewer = s
 			refresh())
 		left_tabs.add_child(b)
 	for ch in left_box.get_children():
@@ -365,7 +385,7 @@ func _tribe_panel(s: int) -> void:
 	tc.mouse_exited.connect(func(): _card_popup("", false))
 	head.add_child(tc)
 	left_box.add_child(head)
-	left_box.add_child(UI.wrap(UI.label(tribe["text"], 16, UI.MUTED, UI.font_italic), LW - 40))
+	left_box.add_child(UI.wrap(UI.label(tribe["text"], 16, UI.MUTED, UI.font_italic), PW - 40))
 	# nativi e segnalini
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -457,7 +477,7 @@ func _tribe_panel(s: int) -> void:
 	var lim: int = D.RAW_LIMIT[e.diff]
 	var raw := UI.label("Segnalini materia prima: legno %d · argilla %d · minerali %d (max %d)" % [p["raw"]["legno"], p["raw"]["argilla"], p["raw"]["min"], lim], 16, UI.MUTED)
 	raw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	raw.custom_minimum_size = Vector2(LW - 40, 0)
+	raw.custom_minimum_size = Vector2(PW - 40, 0)
 	left_box.add_child(raw)
 	if p["recipiente"]:
 		left_box.add_child(UI.label("Grande recipiente: recipienti senza limite", 16, UI.GREEN))
@@ -808,6 +828,7 @@ func _on_decision(req: Dictionary) -> void:
 	var s: int = req["seat"]
 	if humans.size() > 1 and online == null:
 		viewer = s
+		board.viewer = s
 		if req.get("secret", false) and not req.get("_shown", false):
 			_curtain(s, func():
 				req["_shown"] = true

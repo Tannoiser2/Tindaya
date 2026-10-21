@@ -25,6 +25,13 @@ autori: le immagini vengono dalle scansioni della copia fisica e non vanno distr
   le 10 catastrofi di Acoran e Moneiba con muri e protezioni, navi con battaglie, apprendimento dei mestieri,
   sopravvivenza, controllo dell'arcipelago), le 9 tribù con i loro poteri, i 22 idoli, le 7 carte del mercato,
   la partita in solitario (insediamenti neutrali) e la variante **La dote**.
+- **Tavolo 3D completo**: in fondo il **pannello del Monte Tindaya** in piedi, con le carte catastrofe di
+  Acoran e Moneiba e la carta evento nelle loro sagome, e la base con le carte offerta (dischi dei contributori),
+  i termometri dell'ira e la mano del fuoco; accanto il **pannello delle Terre selvagge** (lato Dominio o Alleanza)
+  con animali, rifiuti, tracciato solidarietà, obiettivi comuni o missione. Davanti a ogni giocatore la **plancia
+  mestieri** e la **plancia tribù** scansionate, con cubi, cilindri, beni, materie prime, prigione e riserva dei
+  paesani, più carta tribù, idoli e carte del mercato. Pulsanti di inquadratura: Tavolo, Mappa, Tindaya,
+  Terre selvagge, La plancia; *Schede* apre il riepilogo 2D della tribù.
 - **Mappa 3D** dell'arcipelago con le tessere scansionate (vulcani e abissi numerati di ogni base), si ruota e si
   zooma; meeple estrusi dalle sagome fotografate (nobili, paesani, capre, suini, conquistadores) e le figure 3D
   di Acoran, Moneiba, eruzione, tsunami, navi e muri (modelli Meshy, alleggeriti per il web).
